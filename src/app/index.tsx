@@ -1,98 +1,148 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+import { useRouter } from "expo-router";
+import {
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { BrandLogo } from "../components/BrandLogo";
+import { TopBrandBar } from "../components/TopBrandBar";
+import { Colors, Fonts, Spacing } from "../constants/theme";
 
 export default function HomeScreen() {
+  const router = useRouter();
+
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+    <SafeAreaView style={styles.container}>
+      <TopBrandBar subtitle="Taller 3D & Gestión" />
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.heroCard}>
+          <BrandLogo variant="main" width={180} height={56} />
+          <Text style={styles.heroTitle}>WiX-O App</Text>
+          <Text style={styles.heroDescription}>
+            Cotiza piezas en impresión 3D, calcula márgenes con precisión y da
+            seguimiento a tus pedidos en un solo lugar.
+          </Text>
+        </View>
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
+        <TouchableOpacity
+          style={styles.moduleCard}
+          onPress={() => router.push("/calimp")}
+          activeOpacity={0.85}
+        >
+          <View style={styles.moduleHeader}>
+            <Text style={styles.moduleTitle}>CalImp</Text>
+            <Text style={styles.moduleTag}>Cotizador</Text>
+          </View>
+          <Text style={styles.moduleText}>
+            Calcula filamento, energía, mantenimiento, margen de ganancia,
+            anticipo y total con envío para tus impresiones.
+          </Text>
+          <Text style={styles.moduleCta}>Abrir calculadora →</Text>
+        </TouchableOpacity>
 
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+        <TouchableOpacity
+          style={styles.moduleCard}
+          onPress={() => router.push("/wibas")}
+          activeOpacity={0.85}
+        >
+          <View style={styles.moduleHeader}>
+            <Text style={styles.moduleTitle}>WiBas</Text>
+            <Text style={styles.moduleTag}>Pedidos</Text>
+          </View>
+          <Text style={styles.moduleText}>
+            Revisa pedidos activos o entregados, consulta anticipos y avanza el
+            estado de producción paso a paso.
+          </Text>
+          <Text style={styles.moduleCta}>Ver pedidos →</Text>
+        </TouchableOpacity>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
+    backgroundColor: Colors.background,
+    paddingHorizontal: Spacing.md,
   },
-  safeArea: {
+  scroll: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
   },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+  content: {
+    paddingVertical: Spacing.md,
+    gap: Spacing.md,
+    paddingBottom: Spacing.xl,
   },
-  title: {
-    textAlign: 'center',
+  heroCard: {
+    backgroundColor: Colors.surface,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: Spacing.lg,
+    alignItems: "center",
+    gap: Spacing.sm,
   },
-  code: {
-    textTransform: 'uppercase',
+  heroTitle: {
+    fontFamily: Fonts.display,
+    color: Colors.text,
+    fontSize: 24,
+    marginTop: Spacing.xs,
   },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  heroDescription: {
+    fontFamily: Fonts.body,
+    color: Colors.textMuted,
+    fontSize: 14,
+    textAlign: "center",
+    lineHeight: 20,
+  },
+  moduleCard: {
+    backgroundColor: Colors.surface,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: Spacing.md + 2,
+    gap: Spacing.xs + 2,
+  },
+  moduleHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  moduleTitle: {
+    fontFamily: Fonts.display,
+    color: Colors.accent,
+    fontSize: 20,
+  },
+  moduleTag: {
+    fontFamily: Fonts.display,
+    color: Colors.text,
+    fontSize: 12,
+    backgroundColor: Colors.surfaceElevated,
+    paddingHorizontal: Spacing.sm + 2,
+    paddingVertical: 3,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  moduleText: {
+    fontFamily: Fonts.body,
+    color: Colors.textMuted,
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  moduleCta: {
+    fontFamily: Fonts.display,
+    color: Colors.accent,
+    fontSize: 14,
+    marginTop: Spacing.xs,
   },
 });
