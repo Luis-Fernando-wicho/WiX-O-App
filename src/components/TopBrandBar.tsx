@@ -1,87 +1,62 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { BrandLogo } from './BrandLogo';
-import { Colors, Fonts, Spacing } from '../constants/theme';
+import { BrandLogo } from "@/components/BrandLogo";
+import { WIX_O_SVG } from "@/constants/logos";
+import { Colors, Spacing } from "@/constants/theme";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 interface TopBrandBarProps {
-  title?: string;
-  subtitle?: string;
-  actionLabel?: string;
-  onActionPress?: () => void;
+  onBack?: () => void;
+  backLabel?: string;
+  brandName?: string;
 }
 
 export function TopBrandBar({
-  title,
-  subtitle,
-  actionLabel,
-  onActionPress,
+  onBack,
+  backLabel = "← Inicio",
+  brandName = "wix-o",
 }: TopBrandBarProps) {
   return (
-    <View style={styles.container}>
-      <View style={styles.leftGroup}>
-        <BrandLogo variant="main" width={118} height={36} />
-        {(title || subtitle) && (
-          <View style={styles.titleGroup}>
-            {title ? <Text style={styles.title}>{title}</Text> : null}
-            {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
-          </View>
-        )}
-      </View>
+    <View style={styles.header}>
+      {onBack ? (
+        <Pressable onPress={onBack} style={styles.backBtn}>
+          <Text style={styles.backBtnText}>{backLabel}</Text>
+        </Pressable>
+      ) : (
+        <View style={styles.brandBox}>
+          <BrandLogo xml={WIX_O_SVG} width={96} height={32} flipY />
+        </View>
+      )}
 
-      {actionLabel && onActionPress ? (
-        <TouchableOpacity
-          style={styles.actionButton}
-          onPress={onActionPress}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.actionText}>{actionLabel}</Text>
-        </TouchableOpacity>
-      ) : null}
+      <Text style={styles.headerBrand}>{brandName}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm + 4,
-    backgroundColor: Colors.background,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
+    paddingVertical: Spacing.sm,
   },
-  leftGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm + 2,
-    flexShrink: 1,
+  brandBox: {
+    borderWidth: 1.5,
+    borderColor: Colors.text,
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
   },
-  titleGroup: {
-    flexShrink: 1,
+  backBtn: {
+    paddingVertical: 4,
+    paddingHorizontal: 8,
   },
-  title: {
-    fontFamily: Fonts.display,
+  backBtnText: {
     color: Colors.text,
+    fontWeight: "600",
+  },
+  headerBrand: {
+    color: Colors.text,
+    fontWeight: "800",
     fontSize: 16,
-  },
-  subtitle: {
-    fontFamily: Fonts.body,
-    color: Colors.textMuted,
-    fontSize: 12,
-  },
-  actionButton: {
-    paddingHorizontal: Spacing.sm + 4,
-    paddingVertical: Spacing.xs + 3,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: Colors.accent,
-    backgroundColor: Colors.surface,
-  },
-  actionText: {
-    fontFamily: Fonts.display,
-    color: Colors.accent,
-    fontSize: 13,
   },
 });

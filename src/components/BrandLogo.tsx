@@ -1,57 +1,45 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { BrandLogos, BrandLogoVariant } from '../constants/logos';
-import { Colors, Fonts } from '../constants/theme';
+import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { SvgXml } from 'react-native-svg';
 
 interface BrandLogoProps {
-  variant?: BrandLogoVariant;
+  xml: string;
   width?: number;
   height?: number;
+  flipY?: boolean;
+  style?: StyleProp<ViewStyle>;
 }
 
 export function BrandLogo({
-  variant = 'main',
-  width = 140,
-  height = 44,
+  xml,
+  width = 96,
+  height = 32,
+  flipY = false,
+  style,
 }: BrandLogoProps) {
-  const LogoAsset = BrandLogos[variant] as unknown as
-    | React.ComponentType<{ width?: number; height?: number }>
-    | undefined;
-
-  if (LogoAsset && typeof LogoAsset === 'function') {
-    return (
-      <View style={[styles.container, { width, height }]}>
-        <LogoAsset width={width} height={height} />
-      </View>
-    );
-  }
+  const whiteXml = xml
+    .replace(/fill="(#000000|#000|black)"/gi, 'fill="#FFFFFF"')
+    .replace(/stroke="(#000000|#000|black)"/gi, 'stroke="#FFFFFF"')
+    .replace(/<path(?![^>]*\bfill=)/gi, '<path fill="#FFFFFF"');
 
   return (
-    <View style={[styles.fallbackBox, { minWidth: width, minHeight: height }]}>
-      <Text style={styles.fallbackText}>WiX-O</Text>
+    <View style={[styles.wrap, { width, height }, style]}>
+      <SvgXml
+        xml={whiteXml}
+        color="#FFFFFF"
+        width={width}
+        height={height}
+        style={flipY ? styles.flipY : undefined}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    alignItems: 'center',
+  wrap: {
     justifyContent: 'center',
-  },
-  fallbackBox: {
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderWidth: 1,
-    borderColor: Colors.accent,
-    borderRadius: 8,
-    backgroundColor: Colors.surface,
   },
-  fallbackText: {
-    fontFamily: Fonts.display,
-    color: Colors.accent,
-    fontSize: 20,
-    letterSpacing: 1,
+  flipY: {
+    transform: [{ scaleY: -1 }],
   },
 });

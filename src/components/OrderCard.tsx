@@ -1,98 +1,378 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { Colors, Fonts, Spacing } from '../constants/theme';
-import { OrderItem, OrderStatus } from '../types/order';
-import { formatMXN } from '../utils/calculations';
-
-const STATUS_LABELS: Record<OrderStatus, string> = {
-  cotizado: 'Cotizado',
-  anticipo_recibido: 'Anticipo recibido',
-  en_impresion: 'En impresión',
-  acabados: 'Acabados / Armado',
-  enviado: 'Enviado',
-  entregado: 'Entregado',
-};
+import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Colors, Spacing } from '@/constants/theme';
+import { OrderItem, OrderStatus } from '@/types/order';
 
 interface OrderCardProps {
   order: OrderItem;
-  onAdvanceStatus?: (orderId: string) => void;
-  onDelete?: (orderId: string) => void;
+  isExpanded: boolean;
+  onToggleExpand: (code: string) => void;
+  onCopyCode: (code: string) => void;
+  onUpdateClientName: (id: string, value: string) => void;
+  onAddProduct: (orderId: string) => void;
+  onRemoveLastProduct: (orderId: string) => void;
+  onUpdateProduct: (
+    orderId: string,
+    productId: string,
+    field: 'productName' | 'price' | 'quantity' | 'pay',
+    value: string,
+  ) => void;
+  onMoveStatus: (id: string, nextStatus: OrderStatus) => void;
+  onMarkPaidInSend: (id: string) => void;
+  onDeleteOrder: (id: string) => void;
 }
 
 export function OrderCard({
   order,
-  onAdvanceStatus,
-  onDelete,
+  isExpanded,
+  onToggleExpand,
+  onCopyCode,
+  onUpdateClientName,
+  onAddProduct,
+  onRemoveLastProduct,
+  onUpdateProduct,
+  onMoveStatus,
+  onMarkPaidInSend,
+  onDeleteOrder,
 }: OrderCardProps) {
-  const isDelivered = order.orderStatus === 'entregado';
+  const computedRows = order.products.map((item) => {
+    const priceNum = Number(item.price || 0);
+    const cantNum = Number(item.quantity || 0);
+    const payNum = Number(item.pay || 0);
+    const total = priceNum * cantNum;
+    const rest = total - payNum;
+    const isRowPaid = Math.abs(rest) < 0.0001;
+
+    return {
+      ...item,
+      total,
+      rest,
+      isRowPaid,
+    };
+  });
+
+  // TOTAL GLOB = sumatoria de todos los REST del pedido (lo que deben de este pedido)
+  const totalGlobDebt = computedRows.reduce((sum, row) => sum + row.rest, 0);
+  const allPaid =
+    computedRows.length > 0 && computedRows.every((row) => row.isRowPaid);
+
+  const isLockedPaidInSend = order.status === 'send' && allPaid;
+  const canEditCatalogFields = order.status === 'todo' && !isLockedPaidInSend;
+  const canEditPayField = !isLockedPaidInSend;
+
+  // Color y texto del recuadro TOTAL GLOB
+  let totalGlobBg = Colors.surfaceElevated;
+  let totalGlobTextColor = Colors.text;
+  let totalGlobDisplay = `$${totalGlobDebt.toFixed(2)}`;
+
+  if (order.status === 'send') {
+    if (allPaid) {
+      totalGlobBg = '#16a34a';
+      totalGlobTextColor = '#ffffff';
+      totalGlobDisplay = 'PAID';
+    } else {
+      totalGlobBg = '#dc2626';
+      totalGlobTextColor = '#ffffff';
+    }
+  }
+
+  const handleTryMoveToDone = () => {
+    const missingClient = !order.clientName.trim();
+    const invalidProduct = order.products.some((prod) => {
+      const priceVal = Number(prod.price);
+      const cantVal = Number(prod.quantity);
+      const payVal = Number(prod.pay);
+      return (
+        !prod.productName.trim() ||
+        Number.isNaN(priceVal) ||
+        priceVal <= 0 ||
+        Number.isNaN(cantVal) ||
+        cantVal <= 0 ||
+        Number.isNaN(payVal)
+      );
+    });
+
+    if (missingClient || invalidProduct) {
+      Alert.alert(
+        'Campos incompletos',
+        'Completa CLIENT y en cada producto llena PRODUCT, PRICE (> 0) y CANT (> 0) antes de pasar a DONE.',
+      );
+      return;
+    }
+
+    onMoveStatus(order.id, 'done');
+  };
+
+  const confirmDelete = () => {
+    Alert.alert(
+      'Eliminar pedido',
+      `¿Seguro que deseas borrar el pedido ${order.code}?`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Borrar',
+          style: 'destructive',
+          onPress: () => onDeleteOrder(order.id),
+        },
+      ],
+    );
+  };
 
   return (
-    <View style={styles.card}>
-      <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <Text style={styles.clientName}>{order.clientName}</Text>
-          <Text style={styles.productTitle}>
-            {order.productTitle} · {order.material} ×{order.quantity}
-          </Text>
+    <View style={[styles.card, isLockedPaidInSend && styles.cardDisabled]}>
+      <Pressable
+        style={styles.headerRow}
+        onPress={() => onToggleExpand(order.code)}
+      >
+        <View style={styles.codeGroup}>
+          <Text style={styles.codeLabel}>CÓDIGO:</Text>
+          <Text style={styles.codeValue}>{order.code}</Text>
+          <Pressable
+            style={styles.copyBtn}
+            onPress={(e) => {
+              e.stopPropagation();
+              onCopyCode(order.code);
+            }}
+          >
+            <Text style={styles.copyBtnText}>Copiar</Text>
+          </Pressable>
         </View>
-        <View
-          style={[
-            styles.statusBadge,
-            isDelivered ? styles.statusDone : styles.statusActive,
-          ]}
-        >
+
+        <Text style={styles.arrow}>{isExpanded ? '▲' : '▼'}</Text>
+      </Pressable>
+
+      {/* Cabecera CLIENT + TOTAL GLOB */}
+      <View style={styles.topMetaRow}>
+        <View style={styles.clientBox}>
+          <Text style={styles.miniLabel}>CLIENT</Text>
+          <TextInput
+            style={[
+              styles.input,
+              !canEditCatalogFields && styles.inputDisabled,
+            ]}
+            editable={canEditCatalogFields}
+            placeholder="Cliente"
+            placeholderTextColor={Colors.textMuted}
+            value={order.clientName}
+            onChangeText={(val) => onUpdateClientName(order.id, val)}
+          />
+        </View>
+
+        <View style={[styles.totalGlobBox, { backgroundColor: totalGlobBg }]}>
           <Text
             style={[
-              styles.statusText,
-              isDelivered ? styles.statusTextDone : styles.statusTextActive,
+              styles.miniLabel,
+              {
+                color:
+                  order.status === 'send' ? '#ffffff' : Colors.textMuted,
+              },
             ]}
           >
-            {STATUS_LABELS[order.orderStatus]}
+            TOTAL GLOB
+          </Text>
+          <Text style={[styles.totalGlobValue, { color: totalGlobTextColor }]}>
+            {totalGlobDisplay}
           </Text>
         </View>
       </View>
 
-      <View style={styles.metaRow}>
-        <Text style={styles.metaText}>
-          Total: <Text style={styles.boldWhite}>{formatMXN(order.totalPrice)}</Text>
-        </Text>
-        <Text style={styles.metaText}>
-          Anticipo:{' '}
-          <Text style={styles.boldAccent}>{formatMXN(order.depositPaid)}</Text>
-        </Text>
-      </View>
+      {isExpanded && (
+        <View style={styles.body}>
+          {computedRows.map((row) => (
+            <View
+              key={row.id}
+              style={[
+                styles.productBox,
+                isLockedPaidInSend && styles.boxDisabled,
+              ]}
+            >
+              <View style={styles.prodTopRow}>
+                <View style={styles.flexFull}>
+                  <Text style={styles.miniLabel}>PRODUCT</Text>
+                  <TextInput
+                    style={[
+                      styles.input,
+                      !canEditCatalogFields && styles.inputDisabled,
+                    ]}
+                    editable={canEditCatalogFields}
+                    placeholder="Producto"
+                    placeholderTextColor={Colors.textMuted}
+                    value={row.productName}
+                    onChangeText={(val) =>
+                      onUpdateProduct(order.id, row.id, 'productName', val)
+                    }
+                  />
+                </View>
 
-      {order.trackingCode ? (
-        <Text style={styles.trackingText}>Guía: {order.trackingCode}</Text>
-      ) : null}
+                <View style={styles.mediumCol}>
+                  <Text style={styles.miniLabel}>PRICE</Text>
+                  <View
+                    style={[
+                      styles.prefixInputWrap,
+                      !canEditCatalogFields && styles.inputDisabled,
+                    ]}
+                  >
+                    <Text style={styles.prefixDollar}>$</Text>
+                    <TextInput
+                      style={styles.prefixInput}
+                      editable={canEditCatalogFields}
+                      keyboardType="decimal-pad"
+                      value={row.price}
+                      onChangeText={(val) =>
+                        onUpdateProduct(order.id, row.id, 'price', val)
+                      }
+                    />
+                  </View>
+                </View>
 
-      {order.notes ? (
-        <Text style={styles.notesText} numberOfLines={2}>
-          {order.notes}
-        </Text>
-      ) : null}
+                <View style={styles.smallCol}>
+                  <Text style={styles.miniLabel}>CANT</Text>
+                  <TextInput
+                    style={[
+                      styles.input,
+                      !canEditCatalogFields && styles.inputDisabled,
+                    ]}
+                    editable={canEditCatalogFields}
+                    keyboardType="numeric"
+                    value={row.quantity}
+                    onChangeText={(val) =>
+                      onUpdateProduct(order.id, row.id, 'quantity', val)
+                    }
+                  />
+                </View>
+              </View>
 
-      <View style={styles.actionsRow}>
-        {!isDelivered && onAdvanceStatus ? (
-          <TouchableOpacity
-            style={styles.advanceBtn}
-            onPress={() => onAdvanceStatus(order.id)}
-            activeOpacity={0.85}
-          >
-            <Text style={styles.advanceBtnText}>Siguiente etapa</Text>
-          </TouchableOpacity>
-        ) : null}
+              <View style={styles.prodBottomRow}>
+                <View style={styles.calcCol}>
+                  <Text style={styles.miniLabel}>TOTAL</Text>
+                  <View
+                    style={[
+                      styles.readBox,
+                      isLockedPaidInSend && styles.readBoxDisabled,
+                    ]}
+                  >
+                    <Text style={styles.readBoxText}>
+                      ${row.total.toFixed(2)}
+                    </Text>
+                  </View>
+                </View>
 
-        {onDelete ? (
-          <TouchableOpacity
-            style={styles.deleteBtn}
-            onPress={() => onDelete(order.id)}
-            activeOpacity={0.85}
-          >
-            <Text style={styles.deleteBtnText}>Eliminar</Text>
-          </TouchableOpacity>
-        ) : null}
-      </View>
+                <View style={styles.calcCol}>
+                  <Text style={styles.miniLabel}>PAY</Text>
+                  <View
+                    style={[
+                      styles.prefixInputWrap,
+                      !canEditPayField && styles.inputDisabled,
+                    ]}
+                  >
+                    <Text style={styles.prefixDollar}>$</Text>
+                    <TextInput
+                      style={styles.prefixInput}
+                      editable={canEditPayField}
+                      keyboardType="decimal-pad"
+                      value={row.pay}
+                      onChangeText={(val) =>
+                        onUpdateProduct(order.id, row.id, 'pay', val)
+                      }
+                    />
+                  </View>
+                </View>
+
+                <View style={styles.calcCol}>
+                  <Text style={styles.miniLabel}>REST</Text>
+                  <View
+                    style={[
+                      styles.readBox,
+                      isLockedPaidInSend && styles.readBoxDisabled,
+                    ]}
+                  >
+                    <Text style={styles.readBoxText}>
+                      ${row.rest.toFixed(2)}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            </View>
+          ))}
+
+          {/* Controles inferiores por pestaña */}
+          <View style={styles.footerControls}>
+            <View style={styles.stepButtonsGroup}>
+              {order.status === 'done' && (
+                <Pressable
+                  style={styles.redBtn}
+                  onPress={() => onMoveStatus(order.id, 'todo')}
+                >
+                  <Text style={styles.btnTextWhite}>← TO DO</Text>
+                </Pressable>
+              )}
+
+              {order.status === 'send' && (
+                <Pressable
+                  style={styles.redBtn}
+                  onPress={() => onMoveStatus(order.id, 'done')}
+                >
+                  <Text style={styles.btnTextWhite}>← DONE</Text>
+                </Pressable>
+              )}
+
+              {/* Solo en TO DO se pueden agregar o quitar productos */}
+              {order.status === 'todo' && (
+                <>
+                  <Pressable
+                    style={styles.plusMinusBtn}
+                    onPress={() => onRemoveLastProduct(order.id)}
+                  >
+                    <Text style={styles.plusMinusText}>-</Text>
+                  </Pressable>
+
+                  <Pressable
+                    style={styles.plusMinusBtn}
+                    onPress={() => onAddProduct(order.id)}
+                  >
+                    <Text style={styles.plusMinusText}>+</Text>
+                  </Pressable>
+                </>
+              )}
+            </View>
+
+            <View style={styles.rightButtonsGroup}>
+              <Pressable style={styles.trashBtn} onPress={confirmDelete}>
+                <Text style={styles.btnTextWhite}>Borrar</Text>
+              </Pressable>
+
+              {order.status === 'todo' && (
+                <Pressable style={styles.greenBtn} onPress={handleTryMoveToDone}>
+                  <Text style={styles.greenBtnText}>DONE →</Text>
+                </Pressable>
+              )}
+
+              {order.status === 'done' && (
+                <Pressable
+                  style={styles.greenBtn}
+                  onPress={() => onMoveStatus(order.id, 'send')}
+                >
+                  <Text style={styles.greenBtnText}>SEND →</Text>
+                </Pressable>
+              )}
+
+              {order.status === 'send' && (
+                <Pressable
+                  style={[
+                    styles.greenBtn,
+                    isLockedPaidInSend && styles.btnDisabled,
+                  ]}
+                  disabled={isLockedPaidInSend}
+                  onPress={() => onMarkPaidInSend(order.id)}
+                >
+                  <Text style={styles.greenBtnText}>
+                    {isLockedPaidInSend ? 'PAID' : 'PAGADO'}
+                  </Text>
+                </Pressable>
+              )}
+            </View>
+          </View>
+        </View>
+      )}
     </View>
   );
 }
@@ -100,111 +380,182 @@ export function OrderCard({
 const styles = StyleSheet.create({
   card: {
     backgroundColor: Colors.surface,
-    borderRadius: 12,
+    borderRadius: 10,
+    padding: Spacing.md,
     borderWidth: 1,
     borderColor: Colors.border,
-    padding: Spacing.md,
     gap: Spacing.sm,
   },
-  header: {
+  cardDisabled: {
+    backgroundColor: '#262626',
+    borderColor: '#404040',
+  },
+  headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    gap: Spacing.sm,
+    alignItems: 'center',
   },
-  headerLeft: {
+  codeGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexWrap: 'wrap',
+  },
+  codeLabel: { color: Colors.textMuted, fontWeight: '700', fontSize: 11 },
+  codeValue: { color: Colors.accent, fontWeight: '900', fontSize: 13 },
+  copyBtn: {
+    backgroundColor: Colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 5,
+  },
+  copyBtnText: { color: Colors.text, fontSize: 10, fontWeight: '700' },
+  arrow: { color: Colors.text, fontSize: 12, fontWeight: '800' },
+  topMetaRow: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+    alignItems: 'flex-end',
+  },
+  clientBox: { flex: 1.5, gap: 3 },
+  totalGlobBox: {
     flex: 1,
-    gap: 2,
+    borderRadius: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 8,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  clientName: {
-    fontFamily: Fonts.display,
+  totalGlobValue: { fontWeight: '900', fontSize: 14 },
+  miniLabel: { color: Colors.textMuted, fontSize: 10, fontWeight: '800' },
+  input: {
+    backgroundColor: Colors.surfaceElevated,
     color: Colors.text,
-    fontSize: 15,
-  },
-  productTitle: {
-    fontFamily: Fonts.body,
-    color: Colors.textMuted,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
     fontSize: 13,
   },
-  statusBadge: {
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: 4,
-    borderRadius: 8,
+  prefixInputWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.surfaceElevated,
     borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: 6,
+    paddingLeft: 8,
+    paddingRight: 4,
   },
-  statusActive: {
-    borderColor: Colors.accent,
-    backgroundColor: Colors.surfaceElevated,
+  prefixDollar: {
+    color: Colors.textMuted,
+    fontWeight: '800',
+    fontSize: 13,
+    marginRight: 2,
   },
-  statusDone: {
-    borderColor: Colors.success,
-    backgroundColor: Colors.surfaceElevated,
+  prefixInput: {
+    flex: 1,
+    color: Colors.text,
+    paddingVertical: 6,
+    paddingHorizontal: 2,
+    fontSize: 13,
   },
-  statusText: {
-    fontFamily: Fonts.display,
-    fontSize: 11,
+  inputDisabled: {
+    backgroundColor: '#3f3f46',
+    color: '#d4d4d8',
+    borderColor: '#52525b',
   },
-  statusTextActive: {
-    color: Colors.accent,
+  body: { gap: Spacing.sm, marginTop: 4 },
+  productBox: {
+    backgroundColor: Colors.bg,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: 8,
+    padding: Spacing.sm,
+    gap: Spacing.xs,
   },
-  statusTextDone: {
-    color: Colors.success,
+  boxDisabled: {
+    backgroundColor: '#333333',
+    borderColor: '#52525b',
   },
-  metaRow: {
+  prodTopRow: { flexDirection: 'row', gap: Spacing.xs },
+  flexFull: { flex: 2, gap: 3 },
+  mediumCol: { flex: 1, gap: 3 },
+  smallCol: { width: 62, gap: 3 },
+  prodBottomRow: { flexDirection: 'row', gap: Spacing.xs },
+  calcCol: { flex: 1, gap: 3 },
+  readBox: {
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 7,
+    justifyContent: 'center',
+  },
+  readBoxDisabled: {
+    backgroundColor: '#3f3f46',
+    borderColor: '#52525b',
+  },
+  readBoxText: { color: Colors.text, fontWeight: '800', fontSize: 12 },
+  footerControls: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: Spacing.xs,
+    marginTop: 4,
   },
-  metaText: {
-    fontFamily: Fonts.body,
-    color: Colors.textMuted,
-    fontSize: 13,
-  },
-  boldWhite: {
-    fontFamily: Fonts.display,
-    color: Colors.text,
-  },
-  boldAccent: {
-    fontFamily: Fonts.display,
-    color: Colors.accent,
-  },
-  trackingText: {
-    fontFamily: Fonts.body,
-    color: Colors.textMuted,
-    fontSize: 12,
-  },
-  notesText: {
-    fontFamily: Fonts.body,
-    color: Colors.textMuted,
-    fontSize: 12,
-    fontStyle: 'italic',
-  },
-  actionsRow: {
+  stepButtonsGroup: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: Spacing.sm,
-    marginTop: 2,
+    alignItems: 'center',
+    gap: 6,
   },
-  advanceBtn: {
-    backgroundColor: Colors.accent,
-    paddingHorizontal: Spacing.sm + 4,
-    paddingVertical: Spacing.xs + 3,
-    borderRadius: 8,
+  rightButtonsGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
-  advanceBtnText: {
-    fontFamily: Fonts.display,
-    color: Colors.background,
-    fontSize: 12,
+  plusMinusBtn: {
+    backgroundColor: Colors.text,
+    width: 34,
+    height: 34,
+    borderRadius: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  deleteBtn: {
-    borderWidth: 1,
-    borderColor: Colors.danger,
-    paddingHorizontal: Spacing.sm + 4,
-    paddingVertical: Spacing.xs + 3,
-    borderRadius: 8,
+  plusMinusText: {
+    color: Colors.accentText,
+    fontWeight: '900',
+    fontSize: 18,
+    lineHeight: 20,
   },
-  deleteBtnText: {
-    fontFamily: Fonts.display,
-    color: Colors.danger,
-    fontSize: 12,
+  redBtn: {
+    backgroundColor: Colors.danger,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 6,
   },
+  greenBtn: {
+    backgroundColor: '#16a34a',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 6,
+  },
+  greenBtnText: { color: '#ffffff', fontWeight: '900', fontSize: 11 },
+  trashBtn: {
+    backgroundColor: '#3f3f46',
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 6,
+  },
+  btnDisabled: {
+    backgroundColor: '#52525b',
+    opacity: 0.7,
+  },
+  btnTextWhite: { color: '#ffffff', fontWeight: '800', fontSize: 11 },
 });

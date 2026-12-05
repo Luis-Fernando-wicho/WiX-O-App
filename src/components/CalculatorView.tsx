@@ -1,403 +1,322 @@
-import React, { useMemo, useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  ScrollView,
-  StyleSheet,
-} from 'react-native';
-import { Colors, Fonts, Spacing } from '../constants/theme';
-import { FilamentMaterial, QuoteBreakdown, QuoteInput } from '../types/quote';
-import { calculateQuote, formatMXN } from '../utils/calculations';
-
-const MATERIALS: FilamentMaterial[] = ['PLA', 'Silk PLA', 'PETG', 'TPU', 'PC'];
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Colors, Spacing } from '@/constants/theme';
+import { ExtraItem, QuoteCalculation } from '@/types/quote';
 
 interface CalculatorViewProps {
-  onCreateOrderFromQuote?: (input: QuoteInput, breakdown: QuoteBreakdown) => void;
+  productName: string;
+  onChangeProductName: (value: string) => void;
+  hours: string;
+  onChangeHours: (value: string) => void;
+  minutes: string;
+  onChangeMinutes: (value: string) => void;
+  filamentCost: string;
+  onChangeFilamentCost: (value: string) => void;
+  realprice: string;
+  onChangeRealprice: (value: string) => void;
+  pieces: string;
+  onChangePieces: (value: string) => void;
+  unidPrice: string;
+  onChangeUnidPrice: (value: string) => void;
+  extras: ExtraItem[];
+  onAddExtra: () => void;
+  onUpdateExtra: (
+    id: string,
+    field: keyof Omit<ExtraItem, 'id'>,
+    value: string,
+  ) => void;
+  onRemoveExtra: (id: string) => void;
+  results: QuoteCalculation;
+  editingId: string | null;
+  onSave: () => void;
+  onCancelEdit: () => void;
 }
 
-export function CalculatorView({ onCreateOrderFromQuote }: CalculatorViewProps) {
-  const [productName, setProductName] = useState('');
-  const [material, setMaterial] = useState<FilamentMaterial>('PLA');
-  const [gramsUsed, setGramsUsed] = useState('45');
-  const [printHours, setPrintHours] = useState('2.5');
-  const [quantity, setQuantity] = useState('1');
-  const [filamentCostPerKg, setFilamentCostPerKg] = useState('320');
-  const [electricityCostPerKwh, setElectricityCostPerKwh] = useState('2.8');
-  const [printerWatts, setPrinterWatts] = useState('120');
-  const [maintenanceCostPerHour, setMaintenanceCostPerHour] = useState('8');
-  const [shippingCost, setShippingCost] = useState('0');
-  const [profitMarginPercent, setProfitMarginPercent] = useState('100');
-  const [depositPercent, setDepositPercent] = useState('30');
-
-  const quoteInput: QuoteInput = useMemo(
-    () => ({
-      productName: productName.trim() || 'Pieza personalizada WiX-O',
-      material,
-      gramsUsed: parseFloat(gramsUsed) || 0,
-      printHours: parseFloat(printHours) || 0,
-      quantity: parseInt(quantity, 10) || 1,
-      filamentCostPerKg: parseFloat(filamentCostPerKg) || 0,
-      electricityCostPerKwh: parseFloat(electricityCostPerKwh) || 0,
-      printerWatts: parseFloat(printerWatts) || 0,
-      maintenanceCostPerHour: parseFloat(maintenanceCostPerHour) || 0,
-      shippingCost: parseFloat(shippingCost) || 0,
-      profitMarginPercent: parseFloat(profitMarginPercent) || 0,
-      depositPercent: parseFloat(depositPercent) || 0,
-    }),
-    [
-      productName,
-      material,
-      gramsUsed,
-      printHours,
-      quantity,
-      filamentCostPerKg,
-      electricityCostPerKwh,
-      printerWatts,
-      maintenanceCostPerHour,
-      shippingCost,
-      profitMarginPercent,
-      depositPercent,
-    ]
-  );
-
-  const breakdown = useMemo(() => calculateQuote(quoteInput), [quoteInput]);
-
+export function CalculatorView({
+  productName,
+  onChangeProductName,
+  hours,
+  onChangeHours,
+  minutes,
+  onChangeMinutes,
+  filamentCost,
+  onChangeFilamentCost,
+  realprice,
+  onChangeRealprice,
+  pieces,
+  onChangePieces,
+  unidPrice,
+  onChangeUnidPrice,
+  extras,
+  onAddExtra,
+  onUpdateExtra,
+  onRemoveExtra,
+  results,
+  editingId,
+  onSave,
+  onCancelEdit,
+}: CalculatorViewProps) {
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.content}
-      showsVerticalScrollIndicator={false}
-    >
-      <View style={styles.card}>
-        <Text style={styles.sectionTitle}>Datos de la pieza</Text>
+    <View style={styles.wrapper}>
+      <Text style={styles.sectionTitle}>CALCULADORA DE PRODUCTOS 3D</Text>
 
-        <Text style={styles.label}>Nombre o referencia</Text>
-        <TextInput
-          style={styles.input}
-          value={productName}
-          onChangeText={setProductName}
-          placeholder="Ej. Llavero NFC / Funko custom"
-          placeholderTextColor={Colors.textMuted}
-        />
+      <TextInput
+        style={styles.titleInput}
+        placeholder="Nombre del producto"
+        placeholderTextColor={Colors.textMuted}
+        value={productName}
+        onChangeText={onChangeProductName}
+      />
 
-        <Text style={styles.label}>Filamento</Text>
-        <View style={styles.chipsRow}>
-          {MATERIALS.map((mat) => {
-            const active = mat === material;
-            return (
-              <TouchableOpacity
-                key={mat}
-                style={[styles.chip, active && styles.chipActive]}
-                onPress={() => setMaterial(mat)}
-              >
-                <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                  {mat}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
+      <View style={styles.rowInputs}>
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Horas</Text>
+          <TextInput
+            style={styles.input}
+            keyboardType="numeric"
+            value={hours}
+            onChangeText={onChangeHours}
+          />
         </View>
 
-        <View style={styles.row}>
-          <View style={styles.half}>
-            <Text style={styles.label}>Gramos por pieza</Text>
-            <TextInput
-              style={styles.input}
-              value={gramsUsed}
-              onChangeText={setGramsUsed}
-              keyboardType="numeric"
-              placeholderTextColor={Colors.textMuted}
-            />
-          </View>
-          <View style={styles.half}>
-            <Text style={styles.label}>Horas de impresión</Text>
-            <TextInput
-              style={styles.input}
-              value={printHours}
-              onChangeText={setPrintHours}
-              keyboardType="numeric"
-              placeholderTextColor={Colors.textMuted}
-            />
-          </View>
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Minutos</Text>
+          <TextInput
+            style={styles.input}
+            keyboardType="numeric"
+            value={minutes}
+            onChangeText={onChangeMinutes}
+          />
         </View>
 
-        <View style={styles.row}>
-          <View style={styles.half}>
-            <Text style={styles.label}>Cantidad de piezas</Text>
-            <TextInput
-              style={styles.input}
-              value={quantity}
-              onChangeText={setQuantity}
-              keyboardType="numeric"
-              placeholderTextColor={Colors.textMuted}
-            />
-          </View>
-          <View style={styles.half}>
-            <Text style={styles.label}>Envío total ($ MXN)</Text>
-            <TextInput
-              style={styles.input}
-              value={shippingCost}
-              onChangeText={setShippingCost}
-              keyboardType="numeric"
-              placeholderTextColor={Colors.textMuted}
-            />
-          </View>
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Material ($)</Text>
+          <TextInput
+            style={styles.input}
+            keyboardType="decimal-pad"
+            value={filamentCost}
+            onChangeText={onChangeFilamentCost}
+          />
         </View>
+
+        <Pressable style={styles.addBtn} onPress={onAddExtra}>
+          <Text style={styles.addBtnText}>+ Extra</Text>
+        </Pressable>
       </View>
 
-      <View style={styles.card}>
-        <Text style={styles.sectionTitle}>Costos y margen</Text>
-
-        <View style={styles.row}>
-          <View style={styles.half}>
-            <Text style={styles.label}>Bobina ($ / kg)</Text>
-            <TextInput
-              style={styles.input}
-              value={filamentCostPerKg}
-              onChangeText={setFilamentCostPerKg}
-              keyboardType="numeric"
-              placeholderTextColor={Colors.textMuted}
-            />
-          </View>
-          <View style={styles.half}>
-            <Text style={styles.label}>Margen (%)</Text>
-            <TextInput
-              style={styles.input}
-              value={profitMarginPercent}
-              onChangeText={setProfitMarginPercent}
-              keyboardType="numeric"
-              placeholderTextColor={Colors.textMuted}
-            />
-          </View>
-        </View>
-
-        <View style={styles.row}>
-          <View style={styles.half}>
-            <Text style={styles.label}>Luz ($ / kWh)</Text>
-            <TextInput
-              style={styles.input}
-              value={electricityCostPerKwh}
-              onChangeText={setElectricityCostPerKwh}
-              keyboardType="numeric"
-              placeholderTextColor={Colors.textMuted}
-            />
-          </View>
-          <View style={styles.half}>
-            <Text style={styles.label}>Consumo (Watts)</Text>
-            <TextInput
-              style={styles.input}
-              value={printerWatts}
-              onChangeText={setPrinterWatts}
-              keyboardType="numeric"
-              placeholderTextColor={Colors.textMuted}
-            />
-          </View>
-        </View>
-
-        <View style={styles.row}>
-          <View style={styles.half}>
-            <Text style={styles.label}>Mantto ($ / hr)</Text>
-            <TextInput
-              style={styles.input}
-              value={maintenanceCostPerHour}
-              onChangeText={setMaintenanceCostPerHour}
-              keyboardType="numeric"
-              placeholderTextColor={Colors.textMuted}
-            />
-          </View>
-          <View style={styles.half}>
-            <Text style={styles.label}>Anticipo (%)</Text>
-            <TextInput
-              style={styles.input}
-              value={depositPercent}
-              onChangeText={setDepositPercent}
-              keyboardType="numeric"
-              placeholderTextColor={Colors.textMuted}
-            />
-          </View>
-        </View>
-      </View>
-
-      <View style={styles.summaryCard}>
-        <Text style={styles.sectionTitle}>Resumen de cotización</Text>
-
-        <View style={styles.summaryRow}>
-          <Text style={styles.summaryLabel}>Costo unitario de producción:</Text>
-          <Text style={styles.summaryValue}>
-            {formatMXN(breakdown.unitProductionCost)}
-          </Text>
-        </View>
-
-        <View style={styles.summaryRow}>
-          <Text style={styles.summaryLabel}>Precio unitario sugerido:</Text>
-          <Text style={styles.summaryValue}>
-            {formatMXN(breakdown.unitSuggestedPrice)}
-          </Text>
-        </View>
-
-        <View style={styles.summaryRow}>
-          <Text style={styles.summaryLabel}>Ganancia estimada (piezas):</Text>
-          <Text style={[styles.summaryValue, styles.positiveText]}>
-            {formatMXN(breakdown.estimatedProfit)}
-          </Text>
-        </View>
-
-        <View style={styles.summaryRow}>
-          <Text style={styles.summaryLabel}>Anticipo sugerido:</Text>
-          <Text style={styles.summaryValue}>
-            {formatMXN(breakdown.depositAmount)}
-          </Text>
-        </View>
-
-        <View style={styles.divider} />
-
-        <View style={styles.summaryRow}>
-          <Text style={styles.totalLabel}>Total con envío:</Text>
-          <Text style={styles.totalValue}>
-            {formatMXN(breakdown.totalWithShipping)}
-          </Text>
-        </View>
-
-        {onCreateOrderFromQuote ? (
-          <TouchableOpacity
-            style={styles.primaryButton}
-            onPress={() => onCreateOrderFromQuote(quoteInput, breakdown)}
-            activeOpacity={0.85}
+      {extras.map((extra) => (
+        <View key={extra.id} style={styles.extraRow}>
+          <TextInput
+            style={[styles.input, styles.extraName]}
+            placeholder="Ej. Imán"
+            placeholderTextColor={Colors.textMuted}
+            value={extra.name}
+            onChangeText={(val) => onUpdateExtra(extra.id, 'name', val)}
+          />
+          <TextInput
+            style={[styles.input, styles.extraSmall]}
+            keyboardType="decimal-pad"
+            placeholder="$"
+            value={String(extra.price)}
+            onChangeText={(val) => onUpdateExtra(extra.id, 'price', val)}
+          />
+          <TextInput
+            style={[styles.input, styles.extraSmall]}
+            keyboardType="numeric"
+            placeholder="Cant."
+            value={String(extra.quantity)}
+            onChangeText={(val) => onUpdateExtra(extra.id, 'quantity', val)}
+          />
+          <Pressable
+            style={styles.removeBtn}
+            onPress={() => onRemoveExtra(extra.id)}
           >
-            <Text style={styles.primaryButtonText}>Convertir en pedido</Text>
-          </TouchableOpacity>
-        ) : null}
+            <Text style={styles.removeBtnText}>X</Text>
+          </Pressable>
+        </View>
+      ))}
+
+      <View style={styles.card}>
+        <View style={styles.resultRow}>
+          <Text style={styles.resultLabel}>Costo Base</Text>
+          <Text style={styles.resultValue}>${results.baseCost.toFixed(2)}</Text>
+        </View>
+        <View style={styles.resultRow}>
+          <Text style={styles.resultLabel}>Precio (x1.75)</Text>
+          <Text style={styles.resultValue}>
+            ${results.priceTier1.toFixed(2)}
+          </Text>
+        </View>
+        <View style={styles.resultRow}>
+          <Text style={styles.resultLabel}>Precio (x2)</Text>
+          <Text style={styles.resultValue}>
+            ${results.priceTier2.toFixed(2)}
+          </Text>
+        </View>
       </View>
-    </ScrollView>
+
+      <View style={styles.card}>
+        <View style={styles.rowInputs}>
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Precio Real ($)</Text>
+            <TextInput
+              style={styles.input}
+              keyboardType="decimal-pad"
+              value={realprice}
+              onChangeText={onChangeRealprice}
+            />
+          </View>
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Ganancia</Text>
+            <Text style={styles.resultValue}>
+              ${results.revenue.toFixed(2)}
+            </Text>
+          </View>
+        </View>
+
+        <View style={[styles.rowInputs, { marginTop: Spacing.sm }]}>
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Piezas</Text>
+            <TextInput
+              style={styles.input}
+              keyboardType="numeric"
+              value={pieces}
+              onChangeText={onChangePieces}
+            />
+          </View>
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Costo Unidad</Text>
+            <Text style={styles.resultValue}>
+              ${results.unidCost.toFixed(2)}
+            </Text>
+          </View>
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Precio Unidad</Text>
+            <TextInput
+              style={styles.input}
+              keyboardType="decimal-pad"
+              value={unidPrice}
+              onChangeText={onChangeUnidPrice}
+            />
+          </View>
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Gan. Unidad</Text>
+            <Text style={styles.resultValue}>
+              ${results.unidRevenue.toFixed(2)}
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      <View style={styles.actionsRow}>
+        {editingId && (
+          <Pressable style={styles.cancelBtn} onPress={onCancelEdit}>
+            <Text style={styles.btnTextWhite}>CANCELAR</Text>
+          </Pressable>
+        )}
+        <Pressable
+          style={[
+            styles.saveBtn,
+            { backgroundColor: editingId ? Colors.info : Colors.accent },
+          ]}
+          onPress={onSave}
+        >
+          <Text
+            style={[
+              styles.saveBtnText,
+              { color: editingId ? Colors.text : Colors.accentText },
+            ]}
+          >
+            {editingId ? 'ACTUALIZAR' : 'GUARDAR'}
+          </Text>
+        </Pressable>
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    paddingVertical: Spacing.sm,
-    gap: Spacing.md,
-    paddingBottom: Spacing.xl,
-  },
-  card: {
-    backgroundColor: Colors.surface,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: Spacing.md,
-    gap: Spacing.sm,
-  },
+  wrapper: { gap: Spacing.md },
   sectionTitle: {
-    fontFamily: Fonts.display,
-    color: Colors.accent,
-    fontSize: 16,
-    marginBottom: 2,
+    color: Colors.text,
+    fontWeight: '800',
+    fontSize: 15,
+    textAlign: 'center',
+    letterSpacing: 0.6,
   },
-  label: {
-    fontFamily: Fonts.body,
-    color: Colors.textMuted,
-    fontSize: 12,
-  },
-  input: {
-    backgroundColor: Colors.surfaceElevated,
+  titleInput: {
+    backgroundColor: Colors.surface,
+    color: Colors.text,
     borderWidth: 1,
     borderColor: Colors.border,
     borderRadius: 8,
-    paddingHorizontal: Spacing.sm + 4,
-    paddingVertical: Spacing.sm,
-    color: Colors.text,
-    fontFamily: Fonts.body,
-    fontSize: 14,
+    padding: Spacing.sm,
+    fontSize: 16,
+    fontWeight: '700',
   },
-  chipsRow: {
+  rowInputs: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: Spacing.xs + 2,
+    gap: Spacing.sm,
+    alignItems: 'flex-end',
   },
-  chip: {
-    paddingHorizontal: Spacing.sm + 4,
-    paddingVertical: Spacing.xs + 3,
-    borderRadius: 8,
+  inputGroup: { flex: 1, minWidth: 72 },
+  label: { color: Colors.textMuted, fontSize: 12, marginBottom: 4 },
+  input: {
+    backgroundColor: Colors.surfaceElevated,
+    color: Colors.text,
     borderWidth: 1,
     borderColor: Colors.border,
-    backgroundColor: Colors.surfaceElevated,
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 8,
+    fontSize: 14,
   },
-  chipActive: {
-    borderColor: Colors.accent,
-    backgroundColor: Colors.background,
+  addBtn: {
+    backgroundColor: Colors.accent,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 6,
   },
-  chipText: {
-    fontFamily: Fonts.body,
-    color: Colors.textMuted,
-    fontSize: 12,
+  addBtnText: { color: Colors.accentText, fontWeight: '800', fontSize: 12 },
+  extraRow: { flexDirection: 'row', gap: Spacing.xs, alignItems: 'center' },
+  extraName: { flex: 2 },
+  extraSmall: { flex: 1 },
+  removeBtn: {
+    backgroundColor: Colors.danger,
+    paddingHorizontal: 10,
+    paddingVertical: 10,
+    borderRadius: 6,
   },
-  chipTextActive: {
-    fontFamily: Fonts.display,
-    color: Colors.accent,
-  },
-  row: {
-    flexDirection: 'row',
-    gap: Spacing.sm,
-  },
-  half: {
-    flex: 1,
-    gap: Spacing.xs,
-  },
-  summaryCard: {
+  removeBtnText: { color: Colors.text, fontWeight: '800', fontSize: 12 },
+  card: {
     backgroundColor: Colors.surface,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.accent,
+    borderRadius: 10,
     padding: Spacing.md,
+    borderWidth: 1,
+    borderColor: Colors.border,
     gap: Spacing.sm,
   },
-  summaryRow: {
+  resultRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  summaryLabel: {
-    fontFamily: Fonts.body,
-    color: Colors.textMuted,
-    fontSize: 13,
-  },
-  summaryValue: {
-    fontFamily: Fonts.display,
-    color: Colors.text,
-    fontSize: 14,
-  },
-  positiveText: {
-    color: Colors.success,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: Colors.border,
-    marginVertical: Spacing.xs,
-  },
-  totalLabel: {
-    fontFamily: Fonts.display,
-    color: Colors.text,
-    fontSize: 16,
-  },
-  totalValue: {
-    fontFamily: Fonts.display,
-    color: Colors.accent,
-    fontSize: 18,
-  },
-  primaryButton: {
-    marginTop: Spacing.xs,
-    backgroundColor: Colors.accent,
-    paddingVertical: Spacing.sm + 4,
-    borderRadius: 10,
+  resultLabel: { color: Colors.textMuted, fontSize: 14 },
+  resultValue: { color: Colors.text, fontWeight: '800', fontSize: 15 },
+  actionsRow: { flexDirection: 'row', gap: Spacing.sm },
+  cancelBtn: {
+    flex: 1,
+    backgroundColor: '#4b5563',
+    paddingVertical: 14,
+    borderRadius: 8,
     alignItems: 'center',
   },
-  primaryButtonText: {
-    fontFamily: Fonts.display,
-    color: Colors.background,
-    fontSize: 15,
+  saveBtn: {
+    flex: 2,
+    paddingVertical: 14,
+    borderRadius: 8,
+    alignItems: 'center',
   },
+  saveBtnText: { fontWeight: '900', fontSize: 15 },
+  btnTextWhite: { color: Colors.text, fontWeight: '800', fontSize: 12 },
 });

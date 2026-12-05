@@ -1,69 +1,50 @@
-import { useRouter } from "expo-router";
-import {
-  SafeAreaView,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
-import { BrandLogo } from "../components/BrandLogo";
-import { TopBrandBar } from "../components/TopBrandBar";
-import { Colors, Fonts, Spacing } from "../constants/theme";
+import { BrandLogo } from "@/components/BrandLogo";
+import { LOGO_WIX_O_BYN_SVG, WIX_O_SVG } from "@/constants/logos";
+import { Colors, Spacing } from "@/constants/theme";
+import { router } from "expo-router";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function HomeScreen() {
-  const router = useRouter();
-
   return (
     <SafeAreaView style={styles.container}>
-      <TopBrandBar subtitle="Taller 3D & Gestión" />
+      <View style={styles.topBar}>
+        <BrandLogo xml={LOGO_WIX_O_BYN_SVG} width={50} height={50} />
+        <BrandLogo xml={WIX_O_SVG} width={88} height={26} flipY />
+      </View>
 
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.heroCard}>
-          <BrandLogo variant="main" width={180} height={56} />
-          <Text style={styles.heroTitle}>WiX-O App</Text>
-          <Text style={styles.heroDescription}>
-            Cotiza piezas en impresión 3D, calcula márgenes con precisión y da
-            seguimiento a tus pedidos en un solo lugar.
-          </Text>
+      <View style={styles.centerContent}>
+        <BrandLogo
+          xml={WIX_O_SVG}
+          width={120}
+          height={39}
+          flipY
+          style={styles.heroBrandLogo}
+        />
+        <Text style={styles.heroTitle}>App</Text>
+
+        <View style={styles.actionsRow}>
+          <Pressable
+            style={({ pressed }) => [
+              styles.mainBtn,
+              pressed && styles.mainBtnPressed,
+            ]}
+            onPress={() => router.push("/calimp")}
+          >
+            <Text style={styles.mainBtnText}>CALIMP</Text>
+          </Pressable>
+
+          <Pressable
+            style={({ pressed }) => [
+              styles.mainBtn,
+              pressed && styles.mainBtnPressed,
+            ]}
+            onPress={() => router.push("/wibas")}
+          >
+            <Text style={styles.mainBtnText}>WIBAS</Text>
+          </Pressable>
         </View>
-
-        <TouchableOpacity
-          style={styles.moduleCard}
-          onPress={() => router.push("/calimp")}
-          activeOpacity={0.85}
-        >
-          <View style={styles.moduleHeader}>
-            <Text style={styles.moduleTitle}>CalImp</Text>
-            <Text style={styles.moduleTag}>Cotizador</Text>
-          </View>
-          <Text style={styles.moduleText}>
-            Calcula filamento, energía, mantenimiento, margen de ganancia,
-            anticipo y total con envío para tus impresiones.
-          </Text>
-          <Text style={styles.moduleCta}>Abrir calculadora →</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.moduleCard}
-          onPress={() => router.push("/wibas")}
-          activeOpacity={0.85}
-        >
-          <View style={styles.moduleHeader}>
-            <Text style={styles.moduleTitle}>WiBas</Text>
-            <Text style={styles.moduleTag}>Pedidos</Text>
-          </View>
-          <Text style={styles.moduleText}>
-            Revisa pedidos activos o entregados, consulta anticipos y avanza el
-            estado de producción paso a paso.
-          </Text>
-          <Text style={styles.moduleCta}>Ver pedidos →</Text>
-        </TouchableOpacity>
-      </ScrollView>
+      </View>
     </SafeAreaView>
   );
 }
@@ -71,78 +52,51 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
-    paddingHorizontal: Spacing.md,
+    backgroundColor: Colors.bg,
+    paddingHorizontal: Spacing.lg,
   },
-  scroll: {
-    flex: 1,
-  },
-  content: {
-    paddingVertical: Spacing.md,
-    gap: Spacing.md,
-    paddingBottom: Spacing.xl,
-  },
-  heroCard: {
-    backgroundColor: Colors.surface,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: Spacing.lg,
+  topBar: {
+    flexDirection: "row",
     alignItems: "center",
-    gap: Spacing.sm,
+    justifyContent: "space-between",
+    paddingTop: Spacing.sm,
+  },
+  centerContent: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  heroBrandLogo: {
+    marginBottom: 2,
   },
   heroTitle: {
-    fontFamily: Fonts.display,
-    color: Colors.text,
-    fontSize: 24,
-    marginTop: Spacing.xs,
+    color: Colors.accent,
+    fontSize: 54,
+    fontWeight: "900",
+    fontStyle: "italic",
+    marginBottom: Spacing.xl,
   },
-  heroDescription: {
-    fontFamily: Fonts.body,
-    color: Colors.textMuted,
-    fontSize: 14,
-    textAlign: "center",
-    lineHeight: 20,
-  },
-  moduleCard: {
-    backgroundColor: Colors.surface,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: Spacing.md + 2,
-    gap: Spacing.xs + 2,
-  },
-  moduleHeader: {
+  actionsRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
+    gap: Spacing.md,
+    width: "100%",
+    justifyContent: "center",
+  },
+  mainBtn: {
+    backgroundColor: Colors.text,
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    borderRadius: 8,
+    minWidth: 120,
     alignItems: "center",
   },
-  moduleTitle: {
-    fontFamily: Fonts.display,
-    color: Colors.accent,
-    fontSize: 20,
+  mainBtnPressed: {
+    opacity: 0.75,
   },
-  moduleTag: {
-    fontFamily: Fonts.display,
-    color: Colors.text,
-    fontSize: 12,
-    backgroundColor: Colors.surfaceElevated,
-    paddingHorizontal: Spacing.sm + 2,
-    paddingVertical: 3,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  moduleText: {
-    fontFamily: Fonts.body,
-    color: Colors.textMuted,
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  moduleCta: {
-    fontFamily: Fonts.display,
-    color: Colors.accent,
+  mainBtnText: {
+    color: Colors.accentText,
+    fontWeight: "900",
     fontSize: 14,
-    marginTop: Spacing.xs,
+    letterSpacing: 0.8,
   },
 });

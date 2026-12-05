@@ -1,26 +1,20 @@
 export const Colors = {
-  background: "#000000",
-  surface: "#111111",
-  surfaceElevated: "#1a1a1a",
-  border: "#2a2a2a",
-  text: "#ffffff",
-  textMuted: "#a0a0a0",
-  accent: "#39ff14",
-  accentBright: "rgb(0, 255, 30)",
-  danger: "#ff453a",
-  warning: "#ffd60a",
-  success: "#32d74b",
-} as const;
-
-export const Fonts = {
-  display: "BerlinSansDemi",
-  body: "BerlinSansDemi",
-} as const;
+  bg: '#000000',
+  surface: '#111111',
+  surfaceElevated: '#1a1a1a',
+  border: '#2c2c2c',
+  text: '#ffffff',
+  textMuted: '#a3a3a3',
+  accent: '#39ff14',
+  accentText: '#000000',
+  danger: '#ef4444',
+  info: '#2563eb',
+};
 
 export const Spacing = {
-  xs: 4,
-  sm: 8,
+  xs: 6,
+  sm: 10,
   md: 16,
-  lg: 24,
-  xl: 32,
-} as const;
+  lg: 20,
+  xl: 28,
+};

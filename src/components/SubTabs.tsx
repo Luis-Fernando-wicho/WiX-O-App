@@ -1,48 +1,36 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { Colors, Fonts, Spacing } from '../constants/theme';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Colors, Spacing } from '@/constants/theme';
 
 export interface SubTabOption<T extends string> {
   key: T;
   label: string;
-  badge?: number;
 }
 
 interface SubTabsProps<T extends string> {
   tabs: SubTabOption<T>[];
   activeTab: T;
-  onChange: (tab: T) => void;
+  onChangeTab: (tab: T) => void;
 }
 
 export function SubTabs<T extends string>({
   tabs,
   activeTab,
-  onChange,
+  onChangeTab,
 }: SubTabsProps<T>) {
   return (
-    <View style={styles.container}>
+    <View style={styles.subTabs}>
       {tabs.map((tab) => {
         const isActive = tab.key === activeTab;
         return (
-          <TouchableOpacity
+          <Pressable
             key={tab.key}
-            style={[styles.tab, isActive && styles.tabActive]}
-            onPress={() => onChange(tab.key)}
-            activeOpacity={0.85}
+            style={[styles.subTab, isActive && styles.subTabActive]}
+            onPress={() => onChangeTab(tab.key)}
           >
-            <Text style={[styles.label, isActive && styles.labelActive]}>
+            <Text style={[styles.subTabText, isActive && styles.subTabTextActive]}>
               {tab.label}
             </Text>
-            {typeof tab.badge === 'number' && tab.badge > 0 ? (
-              <View style={[styles.badge, isActive && styles.badgeActive]}>
-                <Text
-                  style={[styles.badgeText, isActive && styles.badgeTextActive]}
-                >
-                  {tab.badge}
-                </Text>
-              </View>
-            ) : null}
-          </TouchableOpacity>
+          </Pressable>
         );
       })}
     </View>
@@ -50,53 +38,30 @@ export function SubTabs<T extends string>({
 }
 
 const styles = StyleSheet.create({
-  container: {
+  subTabs: {
     flexDirection: 'row',
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.md,
+    marginBottom: Spacing.sm,
+  },
+  subTab: {
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 6,
     backgroundColor: Colors.surface,
-    padding: Spacing.xs,
-    borderRadius: 10,
     borderWidth: 1,
     borderColor: Colors.border,
-    gap: Spacing.xs,
   },
-  tab: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: Spacing.sm,
-    paddingHorizontal: Spacing.sm,
-    borderRadius: 8,
-    gap: 6,
+  subTabActive: {
+    backgroundColor: Colors.text,
+    borderColor: Colors.text,
   },
-  tabActive: {
-    backgroundColor: Colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: Colors.accent,
-  },
-  label: {
-    fontFamily: Fonts.display,
-    color: Colors.textMuted,
-    fontSize: 13,
-  },
-  labelActive: {
-    color: Colors.accent,
-  },
-  badge: {
-    backgroundColor: Colors.border,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: 999,
-  },
-  badgeActive: {
-    backgroundColor: Colors.accent,
-  },
-  badgeText: {
-    fontFamily: Fonts.body,
+  subTabText: {
     color: Colors.text,
-    fontSize: 11,
+    fontWeight: '800',
+    fontSize: 12,
   },
-  badgeTextActive: {
-    color: Colors.background,
+  subTabTextActive: {
+    color: Colors.accentText,
   },
 });
